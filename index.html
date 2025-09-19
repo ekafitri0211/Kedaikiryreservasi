@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Booking VIP</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: linear-gradient(135deg, #000000, #660000); 
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 10px;
+        overflow-y: auto;
+      }
+      .form-container {
+        background: #fff;
+        padding: 30px 25px;
+        border-radius: 15px;
+        width: 100%;
+        max-width: 800px;
+        margin: 0 auto;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        animation: fadeIn 0.6s ease-in-out;
+        color: #222;
+        box-sizing: border-box;
+        overflow-x: auto;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #e60000;
+        padding-bottom: 10px;
+      }
+      .header img { height: 36px; margin-right: 8px; }
+      .header h2 { margin: 0; color: #b30000; font-size: 20px; letter-spacing: 0.5px; }
+      label { display: block; margin-bottom: 5px; font-weight: 600; color: #333; font-size: 14px; }
+      input, select, textarea, button {
+        width: 100%;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 15px;
+        box-sizing: border-box;
+      }
+      input:focus, select:focus, textarea:focus { border-color: #e60000; box-shadow: 0 0 6px rgba(230,0,0,0.4); outline: none;}
+      button {
+        background: linear-gradient(135deg, #e60000, #800000);
+        color: #fff;
+        border: none;
+        font-weight: bold;
+        cursor: pointer;
+        transition: transform 0.2s, opacity 0.3s;
+      }
+      button:hover { transform: scale(1.02); opacity: 0.9; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      #ruanganContainer { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding-left: 2px; }
+      #ruanganContainer label { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; cursor: pointer; }
+      #ruanganContainer input[type="checkbox"] { width: auto; margin: 0; transform: scale(1.1); }
+      #ruanganLainWrapper { display: none; align-items: center; gap: 8px; margin-bottom: 12px; width: 100%; padding-left: 5px; }
+      .modal {
+        display: none; position: fixed; z-index: 999; inset: 0;
+        background: rgba(0,0,0,0.5);
+        justify-content: center; align-items: center; padding: 15px;
+      }
+      .modal-content {
+        background: #fff; padding: 20px; border-radius: 10px; text-align: center;
+        width: 100%; max-width: 360px;
+        animation: fadeIn 0.4s ease; color: #111;
+      }
+      .modal-content.success { border-left: 6px solid #28a745; }
+      .modal-content.conflict { border-left: 6px solid #e60000; }
+      .modal-content h3 { margin: 0 0 10px; color: #b30000; font-size: 18px; }
+      .modal-content p { font-size: 14px; }
+      .close-btn {
+        margin-top: 15px; background: #e60000; color: #fff;
+        padding: 8px 15px; border: none; border-radius: 6px;
+        cursor: pointer; font-weight: bold; font-size: 14px;
+      }
+      .close-btn:hover { background: #b30000; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      table { border-collapse: collapse; margin-top: 10px; width: 100%; }
+      th, td { border: 1px solid #ccc; padding: 4px; text-align: center; font-size: 12px;}
+      th { background: #e60000; color: white; position: sticky; top:0; }
+
+      /* Sticky kolom pertama */
+      #jadwalGrid th:first-child,
+      #jadwalGrid td:first-child { position: sticky; left: 0; background: #fff; z-index: 2; min-width: 100px; font-weight: bold; text-align: left; }
+      #jadwalGrid th:first-child { background: #e60000; color: white; z-index: 3; }
+
+      /* Popup Detail Booking */
+      .popup-content { max-width: 95%; overflow-x: auto; }
+      .popup-content table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .popup-content th { background: #e60000; color: #fff; padding: 6px; text-align: left; width: 40%; white-space: nowrap; }
+      .popup-content td { padding: 6px; text-align: left; overflow-wrap: break-word; word-break: break-word; max-width: 100%; }
+
+      /* 📱 Responsif khusus mobile */
+      @media (max-width: 480px) {
+        .form-container { padding: 15px 12px; border-radius: 8px; }
+        input, select, textarea, button { font-size: 13px; padding: 7px 9px; }
+        label { font-size: 13px; }
+        #ruanganContainer { grid-template-columns: 1fr; gap: 4px;}
+        table { font-size: 9px; min-width: 100%; }
+        .popup-content,
+        .modal-content { width: 100%; max-width: 90%; font-size: 13px; padding: 15px; }
+        .popup-content button,
+        .modal-content button { font-size: 13px; padding: 7px 12px; }
+        .popup-content table { font-size: 12px; }
+        .popup-content th, .popup-content td { padding: 5px; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="loginContainer" class="form-container">
+      <h2 style="text-align:center; color:#b30000;">Login</h2>
+      <!-- Tombol untuk pilih role -->
+      <div id="roleButtons" style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+        <button type="button" onclick="chooseRole('admin')">Admin</button>
+        <button type="button" onclick="chooseRole('staff')">Staff</button>
+      </div>
+      <!-- Form Login di awal -->
+      <form id="loginForm" style="display:none;">
+        <label id="loginLabel">Username</label>
+        <input type="text" id="username" required>
+        <label>Password</label>
+        <input type="password" id="password" required>
+        <button type="submit" id="loginBtn">Login</button>
+      </form>
+      <p id="loginError" style="color:red; display:none; text-align:center; margin-top:10px;">
+        ❌ Login gagal, periksa username & password
+      </p>
+    </div>
+    <!-- Form booking dan jadwal -->
+    <div id="mainContainer" style="display:none; width:100%;">
+      <div class="form-container">
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+          <button onclick="showTab('form')">Form Booking</button>
+          <button onclick="showTab('jadwal')">Lihat Jadwal</button>
+          <button id="btnBackOffice" style="display:none;" onclick="showTab('backoffice')">Back Office</button>
+          <button onclick="showTab('summary')">Summary Harian</button>
+        </div>
+        <!-- TAB BACK OFFICE -->
+        <div id="backofficeTab" style="display:none;">
+          <h2>Back Office (Admin Only)</h2>
+          <!-- Kelola Ruangan -->
+          <div>
+            <h3>Kelola Ruangan</h3>
+            <input type="text" id="ruanganBaru" placeholder="Nama ruangan baru">
+              <button onclick="tambahRuangan()">Tambah Ruangan</button>
+              <ul id="daftarRuangan"></ul>
+          </div>
+          <hr>
+          <!-- Kelola User -->
+          <div>
+            <h3>Kelola User</h3>
+            <input type="text" id="userBaru" placeholder="Username">
+            <input type="text" id="passBaru" placeholder="Password">
+            <select id="roleBaru">
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+            <button onclick="tambahUser()">Tambah User</button>
+            <ul id="daftarUser"></ul>
+          </div>
+        </div>
+        <div id="formTab" style="display:block;">
+          <form id="bookingForm">
+            <label>Nama Karyawan</label>
+            <input type="text" id="namaKaryawan" name="namaKaryawan" placeholder="Masukkan Nama Karyawan" required>
+            <label>Tanggal</label>
+            <input type="date" id="tanggal" name="tanggal" required>
+            <label>Hari</label>
+            <input type="text" id="hari" name="hari" readonly>
+            <label>Lokasi Ruangan</label>
+            <div id="ruanganContainer">
+              <label><input type="checkbox" name="ruangan" value="VIP Kayu"> VIP Kayu</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Hijau"> VIP Hijau</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Putih"> VIP Putih</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Merah"> VIP Merah</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Biru"> VIP Biru</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Abu"> VIP Abu</label>
+              <label><input type="checkbox" name="ruangan" value="VIP Pink"> VIP Pink</label>
+              <label><input type="checkbox" name="ruangan" value="Bata 1"> Bata 1</label>
+              <label><input type="checkbox" name="ruangan" value="Bata 2"> Bata 2</label>
+              <label><input type="checkbox" name="ruangan" value="Roster 1"> Roster 1</label>
+              <label><input type="checkbox" name="ruangan" value="Roster 2"> Roster 2</label>
+              <label><input type="checkbox" name="ruangan" value="Lebah 1"> Lebah 1</label>
+              <label><input type="checkbox" name="ruangan" value="Lebah 2"> Lebah 2</label>
+              <label><input type="checkbox" name="ruangan" value="Kaktus 1"> Kaktus 1</label>
+              <label><input type="checkbox" name="ruangan" value="Kaktus 2"> Kaktus 2</label>
+              <label><input type="checkbox" name="ruangan" value="Semen 1"> Semen 1</label>
+              <label><input type="checkbox" name="ruangan" value="Semen 2"> Semen 2</label>
+              <label><input type="checkbox" name="ruangan" value="Glassblock 1"> Glassblock 1</label>
+              <label><input type="checkbox" name="ruangan" value="Glassblock 2"> Glassblock 2</label>
+              <label><input type="checkbox" name="ruangan" value="Glassblock 3"> Glassblock 3</label>
+              <label><input type="checkbox" name="ruangan" value="Glassblock 4"> Glassblock 4</label>
+              <label><input type="checkbox" name="ruangan" value="Kolam 1"> Kolam 1</label>
+              <label><input type="checkbox" name="ruangan" value="Kolam 2"> Kolam 2</label>
+              <label><input type="checkbox" name="ruangan" value="Payung 1"> Payung 1</label>
+              <label><input type="checkbox" name="ruangan" value="Payung 2"> Payung 2</label>
+              <label><input type="checkbox" name="ruangan" value="lain" id="lainCheckbox"> Yang Lain</label>
+            </div>
+            <div id="ruanganLainWrapper">
+              <input type="text" id="ruanganLain" name="ruanganLain" placeholder="Tulis nama ruangan lain...">
+            </div>
+            <label>Jam Mulai</label>
+            <input type="time" id="jamMulai" name="jamMulai" required>
+            <label>Jam Selesai</label>
+            <input type="time" id="jamSelesai" name="jamSelesai" required>
+            <label>Jumlah Pax</label>
+            <input type="number" id="pax" name="pax" min="1" placeholder="Masukkan jumlah pax" required>
+            <label>Nama</label>
+            <input type="text" id="nama" name="nama" placeholder="Masukkan Nama" required>
+            <label>No HP</label>
+            <input type="number" id="nohp" name="nohp" placeholder="Masukkan No HP" required>
+            <label>DP</label>
+            <input type="number" id="dp" name="dp" placeholder="Masukkan nominal DP" required>
+            <label>Info Tambahan</label>
+            <textarea id="info" name="info" rows="3" placeholder="Tulis info tambahan..."></textarea>
+            <button type="submit" id="submitBooking">Kirim Booking</button>
+          </form>
+        </div>
+        <!-- 🔹 TAB JADWAL GRID -->
+        <div id="jadwalTab" style="display:none;">
+          <h2>Data Reservasi</h2>
+          <div style="margin-bottom:10px;">
+            <label>Pilih Tanggal</label>
+            <input type="date" id="filterTanggal">
+            <label for="filterHari">Hari:</label>
+            <select id="filterHari">
+              <option value=""></option>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+            <button id="filterBtn" type="button" onclick="loadJadwalMatrix()">Terapkan Filter</button>
+          </div>
+          <div id="jadwalMatrix" style="overflow-x:auto;">
+            <table id="jadwalGrid">
+              <thead>
+                <tr></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- 🔹 TAB SUMMARY HARIAN -->
+        <div id="summaryPage" class="page" style="display:none;">
+          <h2>📊 Summary Harian</h2>
+          <div style="margin-bottom:10px;">
+            <label>Pilih Tanggal</label>
+            <input type="date" id="summaryTanggal">
+            <button id="btnSummary" type="button" onclick="loadSummaryHarian()">Tampilkan</button>
+          </div>
+          <div id="summaryContainer" 
+            style="white-space:pre-wrap; font-family:monospace; background:#f9f9f9; border:1px solid #ccc; padding:10px; border-radius:6px;">
+            ⏳ Belum ada data...
+          </div>
+        </div>
+        <!-- Popup -->
+        <div class="popup" id="popup" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:9999;">
+          <div class="popup-content" style="background:#fff; padding:20px; border-radius:12px; width:400px; max-width:90%; box-shadow:0 2px 10px rgba(0,0,0,0.2);">
+            <h2 id="popup-title" style="margin-top:0; font-size:18px; border-bottom:1px solid #ddd; padding-bottom:8px;"></h2>
+            <div id="popup-body"></div>
+            <button onclick="closePopup()" style="margin-top:12px; padding:8px 14px; border:none; border-radius:6px; background:#555; color:#fff; font-weight:bold; cursor:pointer;">Tutup</button>
+          </div>
+        </div>
+        <!-- 🔹 Popup -->
+        <div id="popupModal" class="modal">
+          <div id="popupContent" class="modal-content">
+            <h3 id="popupTitle"></h3>
+            <p id="popupMessage"></p>
+            <button class="close-btn" onclick="closePopupBooking()">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <script> 
+      const scriptURL = "https://script.google.com/macros/s/AKfycbyy1Q1CPr5nAt8DFtKqWbWdcDI64Y0h1g3KDrljusHM8KYsSJIxcusy_Wzeb6r5nH8zSA/exec";
+      let allUsers = [];
+      let currentRole = "";
+
+      // Fungsinya untuk pilih role
+      function chooseRole(role) {
+        currentRole = role; // untuk simpan role pilihan
+        document.getElementById("roleButtons").style.display = "none";
+        document.getElementById("loginForm").style.display = "block";
+        document.getElementById("loginLabel").textContent = (role === "admin") ? "Username Admin" : "Username Staff"; }
+
+      // === Untuk Login Handler ===
+      const loginForm = document.getElementById("loginForm");
+      const loginBtn = document.getElementById("loginBtn");
+      const loginError = document.getElementById("loginError");
+      loginForm.addEventListener("submit", function(e) {
+        e.preventDefault();
+        const user = document.getElementById("username").value.trim();
+        const pass = document.getElementById("password").value.trim();
+
+        // untuk tampilkan loading
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Sedang memeriksa...";
+        setTimeout(() => {
+          const found = allUsers.find(u => u.user === user && String(u.pasw) === pass);
+          if (found && found.role === currentRole) {
+            document.getElementById("loginContainer").style.display = "none";
+            document.getElementById("mainContainer").style.display = "block";
+            if (found.role === "admin") { document.getElementById("btnBackOffice").style.display = "inline-block"; }
+            loginError.style.display = "none";  
+            loadRuangan(); // Tambahkan ini supaya daftar ruangan di form booking ikut update
+          } else { loginError.style.display = "block"; }
+          // untuk kembalikan tombol login
+          loginBtn.disabled = false;
+          loginBtn.textContent = "Login";
+        }, 500);
+      });
+
+      // pastikan sudah ambil data users
+      loadUsersForLogin().then(() => { loadRuangan(); }); // Setelah ambil user, langsung muat daftar ruangan agar form booking siap
+      function loadUsersForLogin() {
+        return fetch(scriptURL + "?action=getUsers")
+        .then(res => res.json())
+        .then(data => { allUsers = data; });
+      }
+
+      // untuk sembunyikan semua halaman
+      function showTab(tab) { 
+        document.getElementById("formTab").style.display = "none";
+        document.getElementById("jadwalTab").style.display = "none";
+        document.getElementById("backofficeTab").style.display = "none";
+        document.getElementById("summaryPage").style.display = "none";
+        // untuk tampilkan halaman sesuai pilihan
+        if (tab === "form") {
+          document.getElementById("formTab").style.display = "block";
+        } else if (tab === "jadwal") {
+          document.getElementById("jadwalTab").style.display = "block";
+        } else if (tab === "backoffice") {
+          document.getElementById("backofficeTab").style.display = "block";
+          loadRuangan();
+          loadUsers();
+        } else if (tab === "summary") {
+          document.getElementById("summaryPage").style.display = "block";
+          loadSummaryHarian(); // 🔹 langsung panggil summary harian
+        }
+        // jadwaldi sinkron otomatis hari sesuai tanggal
+        if (tab === "jadwal") {
+          const filterTanggalInput = document.getElementById("filterTanggal");
+          const filterHariSelect = document.getElementById("filterHari");
+          if (filterTanggalInput && filterHariSelect && !filterTanggalInput.dataset.listenerAttached) {
+            filterTanggalInput.addEventListener("change", () => {
+              const tgl = new Date(filterTanggalInput.value);
+              if (!isNaN(tgl)) {
+                const namaHari = tgl.toLocaleDateString("id-ID", { weekday: "long" });
+                const formattedHari = namaHari.charAt(0).toUpperCase() + namaHari.slice(1).toLowerCase();
+                filterHariSelect.value = formattedHari;
+              } else { filterHariSelect.value = ""; }
+            });
+            filterTanggalInput.dataset.listenerAttached = "true";
+          }
+        }
+      }
+
+      function loadRuangan() {
+        const ul = document.getElementById("daftarRuangan");
+        if (ul) { ul.innerHTML = "<li>⏳ Sedang memuat ruangan...</li>"; }
+        fetch(scriptURL + "?action=getRuangan")
+        .then(res => res.json())
+        .then(data => {
+          if (ul) {
+            ul.innerHTML = "";
+            data.forEach(r => {
+              const li = document.createElement("li");
+              li.textContent = r.nama + " ";
+              const btn = document.createElement("button");
+              btn.textContent = "Hapus";
+              btn.onclick = () => deleteRuangan(r.nama, btn);
+              li.appendChild(btn);
+              ul.appendChild(li);
+            });
+          }
+          // Update daftar checkbox di Form Booking
+          const container = document.getElementById("ruanganContainer");
+          if (container) {
+            container.innerHTML = "";
+            data.forEach(r => {
+              const label = document.createElement("label");
+              label.innerHTML = `<input type="checkbox" name="ruangan" value="${r.nama}"> ${r.nama}`;
+              container.appendChild(label);
+            });
+            const labelLain = document.createElement("label");
+            labelLain.innerHTML = `<input type="checkbox" name="ruangan" value="lain" id="lainCheckbox"> Yang Lain`;
+            container.appendChild(labelLain);
+          }
+        })
+        .catch(err => {
+          if (ul) ul.innerHTML = "<li style='color:red;'>❌ Gagal memuat ruangan</li>";
+          console.error("loadRuangan error:", err);
+        });
+      }
+
+      function tambahRuangan() {
+        const btn = document.querySelector("#backofficeTab button[onclick^='tambahRuangan']");
+        btn.disabled = true;
+        btn.textContent = "🔄 Menyimpan...";
+        const nama = document.getElementById("ruanganBaru").value.trim();
+        if (!nama) {
+          btn.disabled = false;
+          btn.textContent = "Tambah Ruangan";
+          return;
+        }
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({ action: "addRuangan", nama })
+        })
+        .then(() => {
+          document.getElementById("ruanganBaru").value = "";
+          loadRuangan();
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Tambah Ruangan";
+        });
+      }
+
+      function deleteRuangan(nama, btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menghapus...";
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({ action: "deleteRuangan", nama })
+        }).then(() => loadRuangan());
+      }
+
+      function loadUsers() {
+        const ul = document.getElementById("daftarUser");
+        ul.innerHTML = "<li>⏳ Sedang memuat user...</li>";
+        fetch(scriptURL + "?action=getUsers")
+        .then(res => res.json())
+        .then(data => {
+          ul.innerHTML = "";
+          data.forEach(u => {
+            const li = document.createElement("li");
+            li.textContent = `${u.user} (${u.role}) `;
+            const btn = document.createElement("button");
+            btn.textContent = "Hapus";
+            btn.onclick = () => deleteUser(u.user, btn);
+            li.appendChild(btn);
+            ul.appendChild(li);
+          });
+        })
+        .catch(err => {
+          ul.innerHTML = "<li style='color:red;'>❌ Gagal memuat user</li>";
+          console.error("loadUsers error:", err);
+        });
+      }
+
+      function tambahUser() {
+        const btn = document.querySelector("#backofficeTab button[onclick^='tambahUser']");
+        btn.disabled = true;
+        btn.textContent = "🔄 Menyimpan...";
+        const user = document.getElementById("userBaru").value.trim();
+        const pasw = document.getElementById("passBaru").value.trim();
+        const role = document.getElementById("roleBaru").value;
+        if (!user || !pasw) {
+          btn.disabled = false;
+          btn.textContent = "Tambah User";
+          return;
+        }
+
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({ action: "addUser", user, pasw, role })
+        })
+        .then(() => {
+          document.getElementById("userBaru").value = "";
+          document.getElementById("passBaru").value = "";
+          loadUsers();
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Tambah User";
+        });
+      }
+
+      function deleteUser(user, btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menghapus...";
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({ action: "deleteUser", user })
+        }).then(() => loadUsers());
+      }
+
+      function showPopup(type, title, message) {
+        const modal = document.getElementById("popupModal");
+        const content = document.getElementById("popupContent");
+        document.getElementById("popupTitle").textContent = title;
+        document.getElementById("popupMessage").innerHTML = message;
+        content.className = "modal-content " + type;
+        modal.style.display = "flex";
+      }
+
+      function closePopupBooking() { document.getElementById("popupModal").style.display = "none"; }
+      // === Isi otomatis nama hari berdasarkan tanggal ===
+      const tanggalInput = document.getElementById("tanggal");
+      const hariInput = document.getElementById("hari"); 
+      // Set minimal tanggal = hari ini
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      tanggalInput.setAttribute("min", `${yyyy}-${mm}-${dd}`);
+      // saat user pilih tanggal → isi kolom Hari
+      tanggalInput.addEventListener("change", () => {
+        const tanggal = new Date(tanggalInput.value); 
+        hariInput.value = !isNaN(tanggal) ? tanggal.toLocaleDateString("id-ID", { weekday: "long" }) : "";
+      });
+      // === Sinkronisasi filterHari dengan filterTanggal di tab Jadwal ===
+      const filterTanggalInput = document.getElementById("filterTanggal");
+      const filterHariSelect = document.getElementById("filterHari");
+      if (filterTanggalInput && filterHariSelect) {
+        filterTanggalInput.addEventListener("change", () => {
+          const tgl = new Date(filterTanggalInput.value);
+          if (!isNaN(tgl)) {
+            // Ambil nama hari dalam bahasa Indonesia
+            const namaHari = tgl.toLocaleDateString("id-ID", { weekday: "long" });
+            // Samakan format dengan option (huruf pertama kapital, sisanya kecil)
+            const formattedHari = namaHari.charAt(0).toUpperCase() + namaHari.slice(1).toLowerCase();
+            // Set dropdown ke hari sesuai tanggal
+            filterHariSelect.value = formattedHari;
+          } else {
+            filterHariSelect.value = "";
+          }
+        });
+      }
+
+      // === Toggle input "Yang Lain" ===
+      const lainCheckbox = document.getElementById("lainCheckbox");
+      const ruanganLainWrapper = document.getElementById("ruanganLainWrapper");
+      lainCheckbox.addEventListener("change", () => {
+        ruanganLainWrapper.style.display = lainCheckbox.checked ? "flex" : "none";
+        if (!lainCheckbox.checked) {
+          document.getElementById("ruanganLain").value = "";
+        }
+      });
+      // 🔹 Submit Form Booking
+      document.getElementById("bookingForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const btn = document.getElementById("submitBooking");
+        btn.disabled = true;
+        btn.textContent = "Mengirim...";
+        const tanggal = document.getElementById("tanggal").value;
+        const jamMulai = document.getElementById("jamMulai").value;
+        const jamSelesai = document.getElementById("jamSelesai").value;
+        const tanggalMulai = `${tanggal}T${jamMulai}:00+07:00`;
+        const tanggalSelesai = `${tanggal}T${jamSelesai}:00+07:00`;
+        const isEdit = document.getElementById("bookingForm").dataset.kode;
+        const ruanganCheckboxes = Array.from(document.querySelectorAll('input[name="ruangan"]:checked')).map(cb => cb.value);
+        let ruangan = ruanganCheckboxes.join(", ");
+        // kalau pilih "lain", tambahkan teks input
+        if (ruanganCheckboxes.includes("lain")) {
+          const lainValue = document.getElementById("ruanganLain").value.trim();
+          if (lainValue) {
+            ruangan = ruangan.replace("lain", lainValue); 
+          }
+        }
+        const formData = {
+          action: isEdit ? "edit" : "add",
+          kode: isEdit || undefined,
+          namaKaryawan: document.getElementById("namaKaryawan").value,
+          tanggalMulai: tanggalMulai,
+          tanggalSelesai: tanggalSelesai,
+          hari: document.getElementById("hari").value,
+          ruangan: ruangan,
+          pax: document.getElementById("pax").value,
+          nama: document.getElementById("nama").value,
+          nohp: document.getElementById("nohp").value,
+          dp: document.getElementById("dp").value,
+          info: document.getElementById("info").value
+        };
+        fetch(scriptURL, { method: "POST", body: JSON.stringify(formData) })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === "conflict") {
+            showPopup("conflict", "Booking Gagal", "❌ " + data.message);
+          } else if (data.status === "success") {
+            if (isEdit) {
+              showPopup("success", "Booking Berhasil Diedit", "✅ Booking Berhasil Diedit !<br>Kode: " + data.kode);
+            } else {
+              showPopup("success", "Booking Berhasil", "✅ Booking berhasil!<br>Kode: " + data.kode);
+            }
+            document.getElementById("bookingForm").reset();
+            document.getElementById("hari").value = "";
+            delete document.getElementById("bookingForm").dataset.kode;
+          } else {
+            showPopup("conflict", "Error", "❌ Terjadi kesalahan: " + (data.message || "Unknown error"));
+          }
+        })
+        .catch(err => showPopup("conflict", "Error", "❌ Terjadi kesalahan: " + err.message))
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Kirim Booking";
+        });
+      });
+
+      // === fungsi matrix jadwal ===
+      function generateTimeSlots(startHour, endHour) {
+        let slots = [];
+        for (let h = startHour; h < endHour; h++) {
+          slots.push(`${String(h).padStart(2,"0")}:00`);
+          slots.push(`${String(h).padStart(2,"0")}:30`);
+        }
+        return slots;
+      }
+      function loadJadwalMatrix() {
+        const filterTanggal = document.getElementById("filterTanggal").value;
+        const filterHari = document.getElementById("filterHari").value; // 🔹 ambil pilihan hari
+        const btn = document.getElementById("filterBtn");
+        if (!filterTanggal) {
+          document.querySelector("#jadwalGrid thead tr").innerHTML = "";
+          document.querySelector("#jadwalGrid tbody").innerHTML = "";
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "Memuat...";
+        // 🔹 daftar default yang selalu tampil
+        const ruanganDefault = [
+          "VIP Kayu","VIP Hijau","VIP Putih","VIP Merah","VIP Biru","VIP Abu","VIP Pink",
+          "Bata 1","Bata 2","Roster 1","Roster 2",
+          "Lebah 1","Lebah 2","Kaktus 1","Kaktus 2",
+          "Semen 1","Semen 2","Glassblock 1","Glassblock 2","Glassblock 3","Glassblock 4",
+          "Kolam 1","Kolam 2","Payung 1","Payung 2"
+        ];
+        const slots = generateTimeSlots(0, 24);
+        const theadRow = document.querySelector("#jadwalGrid thead tr");
+        theadRow.innerHTML = "<th>Ruangan</th>" + slots.map(s => `<th>${s}</th>`).join("");
+        fetch(scriptURL)
+        .then(res => res.json())
+        .then(rows => {
+          // filter rows berdasarkan tanggal & hari
+          rows = rows.filter(b => {
+            const tanggalBooking = b.tanggal.slice(0, 10);
+            const hariBooking = b.hari;
+            if (tanggalBooking !== filterTanggal) return false;
+            if (filterHari && hariBooking !== filterHari) return false;
+            return true;
+          });
+          const tbody = document.querySelector("#jadwalGrid tbody");
+          tbody.innerHTML = "";
+          // mulai dari daftar default
+          let allRuangan = [...ruanganDefault];
+          // cari ruangan tambahan khusus tanggal yang dipilih
+          rows.forEach(b => {
+            const tanggalBooking = b.tanggal.slice(0,10);
+            if (tanggalBooking === filterTanggal) {
+              // pisahkan kalau ada banyak ruangan
+              const ruangans = b.ruangan.split(",").map(r => r.trim()).filter(r => r);
+              ruangans.forEach(r => {
+                if (!allRuangan.some(def => def.toLowerCase() === r.toLowerCase())) { allRuangan.push(r);}
+              });
+            }
+          });
+          // 🔹 looping ruangan (default + tambahan per tanggal)
+          allRuangan.forEach(r => {
+            let tr = document.createElement("tr");
+            tr.innerHTML = `<td>${r}</td>`;
+            let colIndex = 0;
+            while (colIndex < slots.length) {
+              let slot = slots[colIndex];
+              let slotDate = new Date(`${filterTanggal}T${slot}:00`);
+              // cari booking sesuai ruangan & waktu
+              let booking = rows.find(b => {
+                const isMatchWaktu = new Date(b.tanggal) <= slotDate && new Date(b.selesai) > slotDate;
+                // pecah ruangan booking jadi array
+                const ruangans = b.ruangan.split(",").map(r => r.trim().toLowerCase());
+                return ruangans.includes(r.trim().toLowerCase()) && isMatchWaktu;
+              });
+              if (booking) {
+                // hitung span slot
+                let end = new Date(booking.selesai);
+                let span = 0;
+                for (let j = colIndex; j < slots.length; j++) {
+                  let checkDate = new Date(`${filterTanggal}T${slots[j]}:00`);
+                  if (checkDate < end || checkDate.getTime() === end.getTime()) {
+                    span++;
+                  } else break;
+                }
+                let td = document.createElement("td");
+                td.colSpan = span;
+                td.style.background = "red";
+                td.style.color = "white";
+                td.style.fontWeight = "bold";
+                td.textContent = booking.nama;
+                td.style.textAlign = "center";
+                // simpan detail ke dataset
+                td.dataset.kode = booking.kode;
+                td.dataset.namaKaryawan = booking.namaKaryawan;
+                td.dataset.nama = booking.nama;
+                td.dataset.ruangan = booking.ruangan;
+                td.dataset.mulai = booking.tanggal;
+                td.dataset.selesai = booking.selesai;
+                td.dataset.hari = booking.hari;
+                td.dataset.pax = booking.pax;
+                td.dataset.nohp = booking.nohp;
+                td.dataset.dp = booking.dp;
+                td.dataset.info = booking.info;
+                td.dataset.waktuInput = booking.waktuInput;
+                td.onclick = function() {
+                  let detailTable = `
+                  <table style="width:100%; border-collapse:collapse; font-size:14px; text-align:left;">
+                  <tr><th>Waktu Input</th><td>${formatWaktu(this.dataset.waktuInput)}</td></tr>
+                  <tr><th>Nama Karyawan</th><td>${this.dataset.namaKaryawan}</td></tr>
+                  <tr><th>Ruangan</th><td>${this.dataset.ruangan}</td></tr>
+                  <tr><th>Jam Mulai</th><td>${formatWaktu(this.dataset.mulai)}</td></tr>
+                  <tr><th>Jam Selesai</th><td>${formatWaktu(this.dataset.selesai)}</td></tr>
+                  <tr><th>Hari</th><td>${this.dataset.hari}</td></tr>
+                  <tr><th>Jumlah Pax</th><td>${this.dataset.pax}</td></tr>
+                  <tr><th>Nama Pemesan</th><td>${this.dataset.nama}</td></tr>
+                  <tr><th>No HP</th><td>${this.dataset.nohp}</td></tr>
+                  <tr><th>DP</th><td>Rp ${this.dataset.dp}</td></tr>
+                  <tr><th>Info Tambahan</th><td>${this.dataset.info}</td></tr>
+                  <tr><th>Kode Booking</th><td>${this.dataset.kode}</td></tr>
+                  </table>
+                  `;
+                  showPopupDetail("Detail Booking", detailTable, this.dataset.kode);
+                };
+                tr.appendChild(td);
+                colIndex += span;
+              } else {
+                let td = document.createElement("td");
+                td.innerHTML = "";
+                tr.appendChild(td);
+                colIndex++;
+              }
+            }
+            tbody.appendChild(tr);
+          });
+        })
+        .catch(err => alert("❌ Error saat memuat data: " + err.message))
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Terapkan Filter";
+        }); 
+      }
+
+      function formatWaktu(waktuISO) {
+        const date = new Date(waktuISO);
+        if (isNaN(date)) return waktuISO; // fallback kalau format gagal
+        return date.toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function showPopupDetail(title, body, kode) {
+        document.getElementById("popup-title").innerText = title;
+        document.getElementById("popup-body").innerHTML = body;
+        // tombol edit (selalu muncul)
+        const editButton = document.createElement("button");
+        editButton.innerText = "Edit Booking";
+        editButton.style = "background:#007bff; color:#fff; padding:8px 12px; margin-top:10px; margin-right:10px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;";
+        editButton.onclick = function() {
+          editButton.disabled = true;
+          editButton.innerText = "Memuat data...";
+          editBooking(kode, () => {
+            closePopup();
+            showTab("form");
+            editButton.disabled = false;
+            editButton.innerText = "Edit Booking";
+          });
+        };
+        document.getElementById("popup-body").appendChild(editButton);
+        // tombol hapus hanya untuk admin
+        if (currentRole === "admin") {
+          const deleteButton = document.createElement("button");
+          deleteButton.innerText = "Hapus Booking";
+          deleteButton.style = "background:#cc0000; color:#fff; padding:8px 12px; margin-top:10px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;";
+          deleteButton.onclick = function() {
+            hapusBooking(kode, deleteButton);
+          };
+          document.getElementById("popup-body").appendChild(deleteButton);
+        }
+        document.getElementById("popup").style.display = "flex";
+      }
+
+      // === Fungsi Hapus Booking ===
+      function hapusBooking(kode, el) {
+        if (!confirm("Yakin ingin menghapus booking ini?")) return;
+        el.disabled = true;
+        el.textContent = "Menghapus...";
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", kode: kode })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === "deleted") {
+            alert("✅ Booking berhasil dihapus!");
+            closePopup();
+            loadJadwalMatrix();
+          } else {
+            alert("❌ Gagal menghapus booking: " + (data.message || ""));
+          }
+        })
+        .catch(err => alert("❌ Error: " + err.message))
+        .finally(() => {
+          el.disabled = false;
+          el.textContent = "Hapus Booking";
+        });
+      }
+
+      async function loadSummaryHarian() {
+        const btn = document.getElementById("btnSummary");
+        const container = document.getElementById("summaryContainer");
+        try {
+          // kunci tombol + ubah teks
+          btn.disabled = true;
+          const oldText = btn.innerText;
+          btn.innerText = "⏳ Memuat...";
+
+          container.innerText = "⏳ Sedang memuat summary...";
+
+          let tgl = document.getElementById("summaryTanggal").value;
+          if (!tgl) {
+            const today = new Date();
+            tgl = today.toISOString().split("T")[0];
+            document.getElementById("summaryTanggal").value = tgl;
+          }
+
+          let url = scriptURL + "?action=getSummaryHarian&tgl=" + tgl;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (Object.keys(data).length === 0) {
+            container.innerText = "❌ Tidak ada reservasi untuk tanggal ini.";
+          } else {
+            let output = "";
+            let nomor = 1;
+            for (let tglKey in data) {
+              output += `📅 Reservasi ${tglKey}\n___________________________________\n\n`;
+              data[tglKey].forEach(item => {
+                output += `${nomor}. Nama Pemesan  : ${item.nama}\n`;
+                output += `   Nama Karyawan : ${item.namaKaryawan || "-"}\n`;
+                output += `   Jumlah Pax    : ${item.pax || "-"} pax\n`;
+                output += `   Ruangan       : ${item.ruangan || "-"}\n`;
+                output += `   Waktu         : ${item.mulai} - ${item.selesai}\n`;
+                output += `   DP            : ${item.dp || "-"}\n`;
+                output += `   Info Tambahan : ${item.info || "-"}\n`;
+                output += `   No HP         : ${item.nohp || "-"}\n`;
+                output += `   Kode Booking  : ${item.kode || "-"}\n\n`;
+                nomor++;
+              });
+            }
+            container.innerText = output;
+          }
+          // restore tombol
+          btn.disabled = false;
+          btn.innerText = oldText;
+
+        } catch (err) {
+          container.innerText = "❌ Gagal memuat summary: " + err.message;
+          btn.disabled = false;
+          btn.innerText = "Tampilkan";
+        }
+      }
+      function showPage(pageId) {
+        // Sembunyikan semua tab/page
+        document.getElementById("formTab").style.display = "none";
+        document.getElementById("jadwalTab").style.display = "none";
+        document.getElementById("backofficeTab").style.display = "none";
+        document.getElementById("summaryPage").style.display = "none";
+
+        // Tampilkan sesuai pageId
+        document.getElementById(pageId).style.display = "block";
+
+        // Kalau summary dibuka → otomatis load
+        if (pageId === "summaryPage") {
+          loadSummaryHarian();
+        }
+      }
+
+      // tutup popup detail (yang id="popup")
+      function closePopup() {
+        document.getElementById("popup").style.display = "none";
+      }
+      function editBooking(kode, callback) {
+        fetch(scriptURL)
+        .then(res => res.json())
+        .then(data => {
+          const booking = data.find(b => b.kode === kode);
+          if (!booking) return alert("Data booking tidak ditemukan!");
+          // isi field dasar
+          document.getElementById("namaKaryawan").value = booking.namaKaryawan;
+          document.getElementById("tanggal").value = booking.tanggal.slice(0, 10);
+          // isi otomatis hari dari tanggal
+          const tanggalBaru = new Date(booking.tanggal);
+          const namaHari = tanggalBaru.toLocaleDateString("id-ID", { weekday: "long" });
+          document.getElementById("hari").value = namaHari;
+          function pad2(n) { return String(n).padStart(2, "0"); }
+          document.getElementById("jamMulai").value =
+          pad2(new Date(booking.tanggal).getHours()) + ":" +
+          pad2(new Date(booking.tanggal).getMinutes());
+          document.getElementById("jamSelesai").value =
+          pad2(new Date(booking.selesai).getHours()) + ":" +
+          pad2(new Date(booking.selesai).getMinutes());
+          document.getElementById("pax").value = booking.pax;
+          document.getElementById("nama").value = booking.nama;
+          document.getElementById("nohp").value = booking.nohp;
+          document.getElementById("dp").value = booking.dp;
+          document.getElementById("info").value = booking.info;
+          // reset semua ruangan
+          document.querySelectorAll('input[name="ruangan"]').forEach(cb => cb.checked = false);
+          document.getElementById("lainCheckbox").checked = false;
+          document.getElementById("ruanganLainWrapper").style.display = "none";
+          document.getElementById("ruanganLain").value = "";
+          // cek ruangan
+          const ruangans = booking.ruangan.split(",").map(r => r.trim());
+          ruangans.forEach(r => {
+            let found = false;
+            document.querySelectorAll('input[name="ruangan"]').forEach(cb => {
+              if (r.toLowerCase() === cb.value.toLowerCase()) {
+                cb.checked = true;
+                found = true;
+              }
+            });
+            // jika bukan ruangan default → masukkan ke "lain"
+            if (!found) {
+              document.getElementById("lainCheckbox").checked = true;
+              document.getElementById("ruanganLainWrapper").style.display = "flex";
+              document.getElementById("ruanganLain").value = r;
+            }
+          });
+          // simpan kode booking untuk proses edit
+          document.getElementById("bookingForm").dataset.kode = kode;
+          // callback bila ada
+          if (typeof callback === "function") callback();
+        })
+        .catch(err => alert("Gagal memuat data booking untuk edit: " + err.message));
+      }
+    </script>
+  </body>
+</html>
